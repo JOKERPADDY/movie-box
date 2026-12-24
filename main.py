@@ -1,6 +1,7 @@
 import os
 import time
 import json
+import hashlib
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from fastapi import FastAPI, HTTPException, Query, Header, Depends
@@ -64,6 +65,28 @@ def get_guest_token() -> str:
     except Exception:
         pass
     return ""
+
+def generate_client_token() -> str:
+    ts = int(time.time())
+    rev = str(ts)[::-1]
+    md5_hash = hashlib.md5(rev.encode("utf-8")).hexdigest()
+    return f"{ts},{md5_hash}"
+
+def get_upstream_headers(path: str = "") -> dict:
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Referer": f"{UPSTREAM_BASE}/movies/{path}" if path else f"{UPSTREAM_BASE}/",
+        "Accept": "application/json",
+        "content-type": "application/json",
+        "X-Request-Lang": "en",
+        "X-Client-Info": json.dumps({"timezone": "Africa/Nairobi"}),
+        "X-Client-Token": generate_client_token(),
+        "x-fetc-url": "h5sec\u00a0"
+    }
+    token = get_guest_token()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
 
 def is_family_friendly(item: dict) -> bool:
     genre_str = (item.get("genre") or "").casefold()
@@ -382,10 +405,10 @@ def get_popular(_ = Depends(verify_token)):
 @app.get("/v1/titles/{path:path}/recommendations")
 def get_recommendations(path: str, page: int = 1, _ = Depends(verify_token)):
     try:
-        headers = {"Referer": f"{UPSTREAM_BASE}/movies/{path}"}
+        headers = get_upstream_headers(path)
         detail_res = session.get(
             f"{H5_API_BASE}/detail",
-            params={"detailPath": path, "host": "themoviebox.xyz"},
+            params={"detailPath": path},
             headers=headers,
             timeout=15,
         )
@@ -394,7 +417,7 @@ def get_recommendations(path: str, page: int = 1, _ = Depends(verify_token)):
             if subject_id:
                 rec_res = session.get(
                     f"{H5_API_BASE}/subject/detail-rec",
-                    params={"subjectId": subject_id, "page": page, "perPage": 12, "host": "themoviebox.xyz"},
+                    params={"subjectId": subject_id, "page": page, "perPage": 12},
                     headers=headers,
                     timeout=15,
                 )
@@ -408,10 +431,10 @@ def get_recommendations(path: str, page: int = 1, _ = Depends(verify_token)):
 @app.get("/v1/titles/{path:path}/playback")
 def get_playback(path: str, season: int = 0, episode: int = 0, _ = Depends(verify_token)):
     try:
-        headers = {"Referer": f"{UPSTREAM_BASE}/movies/{path}"}
+        headers = get_upstream_headers(path)
         detail_res = session.get(
             f"{H5_API_BASE}/detail",
-            params={"detailPath": path, "host": "themoviebox.xyz"},
+            params={"detailPath": path},
             headers=headers,
             timeout=15,
         )
@@ -444,10 +467,10 @@ def get_playback(path: str, season: int = 0, episode: int = 0, _ = Depends(verif
 @app.get("/v1/titles/{path:path}/captions")
 def get_captions(path: str, stream_id: str = "", season: int = 0, episode: int = 0, _ = Depends(verify_token)):
     try:
-        headers = {"Referer": f"{UPSTREAM_BASE}/movies/{path}"}
+        headers = get_upstream_headers(path)
         detail_res = session.get(
             f"{H5_API_BASE}/detail",
-            params={"detailPath": path, "host": "themoviebox.xyz"},
+            params={"detailPath": path},
             headers=headers,
             timeout=15,
         )
@@ -485,10 +508,10 @@ def get_captions(path: str, stream_id: str = "", season: int = 0, episode: int =
 @app.get("/v1/titles/{path:path}")
 def get_title_detail(path: str, _ = Depends(verify_token)):
     try:
-        headers = {"Referer": f"{UPSTREAM_BASE}/movies/{path}"}
+        headers = get_upstream_headers(path)
         res = session.get(
             f"{H5_API_BASE}/detail",
-            params={"detailPath": path, "host": "themoviebox.xyz"},
+            params={"detailPath": path},
             headers=headers,
             timeout=15,
         )
