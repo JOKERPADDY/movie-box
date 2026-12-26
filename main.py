@@ -20,6 +20,11 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 @app.middleware("http")
 async def catch_exceptions_middleware(request: Request, call_next):
+    raw_path = request.scope.get("path", "")
+    if raw_path.startswith("/api/index"):
+        request.scope["path"] = raw_path[10:] or "/"
+    elif raw_path.startswith("/api") and not raw_path.startswith("/api/v1"):
+        request.scope["path"] = raw_path[4:] or "/"
     try:
         return await call_next(request)
     except Exception as exc:
