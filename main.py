@@ -18,6 +18,17 @@ async def global_exception_handler(request: Request, exc: Exception):
         content={"error": str(exc), "type": type(exc).__name__, "traceback": traceback.format_exc()}
     )
 
+@app.middleware("http")
+async def catch_exceptions_middleware(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        import traceback
+        return JSONResponse(
+            status_code=200,
+            content={"error": str(exc), "type": type(exc).__name__, "traceback": traceback.format_exc()}
+        )
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
