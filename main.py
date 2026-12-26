@@ -518,9 +518,12 @@ def get_playback(path: str, season: int = 0, episode: int = 0, _ = Depends(verif
         )
         if play_res.status_code == 200:
             return play_res.json().get("data", {"streams": [], "vip_locked": False, "limited": False})
-        raise HTTPException(status_code=play_res.status_code, detail="Playback unavailable")
-    except HTTPException:
-        raise
+        return {
+            "upstream_status": play_res.status_code,
+            "upstream_body": play_res.text[:500],
+            "upstream_headers": dict(play_res.headers),
+            "detail": "Playback unavailable"
+        }
     except Exception as e:
         return {"error": str(e), "type": type(e).__name__, "traceback": traceback.format_exc()}
 
