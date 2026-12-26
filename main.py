@@ -4,10 +4,19 @@ import json
 import hashlib
 import requests
 from concurrent.futures import ThreadPoolExecutor
-from fastapi import FastAPI, HTTPException, Query, Header, Depends
+from fastapi import FastAPI, HTTPException, Query, Header, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+import traceback
 
 app = FastAPI(title="Nexastream / MovieBox Backend", version="1.0.0")
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"error": str(exc), "type": type(exc).__name__, "traceback": traceback.format_exc()}
+    )
 
 app.add_middleware(
     CORSMiddleware,
