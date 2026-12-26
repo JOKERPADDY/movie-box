@@ -124,6 +124,25 @@ def root():
 def health():
     return {"status": "ok"}
 
+@app.get("/debug-upstream")
+def debug_upstream():
+    try:
+        headers = get_upstream_headers()
+        res = session.get(
+            f"{H5_API_BASE}/subject/trending",
+            params={"page": 1, "perPage": 1, "host": "themoviebox.xyz"},
+            headers=headers,
+            timeout=10,
+        )
+        return {
+            "status": res.status_code,
+            "headers": dict(res.headers),
+            "body": res.text[:500]
+        }
+    except Exception as e:
+        import traceback
+        return {"error": str(e), "traceback": traceback.format_exc()}
+
 @app.get("/v1/home")
 def get_home(_ = Depends(verify_token)):
     try:
