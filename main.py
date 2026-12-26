@@ -81,7 +81,8 @@ def get_upstream_headers(path: str = "") -> dict:
         "X-Request-Lang": "en",
         "X-Client-Info": json.dumps({"timezone": "Africa/Nairobi"}),
         "X-Client-Token": generate_client_token(),
-        "x-fetc-url": "h5sec\u00a0"
+        "x-fetc-url": "h5sec\u00a0",
+        "x-fetch-thief": "everyday\u00a0",
     }
     token = get_guest_token()
     if token:
@@ -439,9 +440,12 @@ def get_playback(path: str, season: int = 0, episode: int = 0, _ = Depends(verif
             timeout=15,
         )
         subject_id = None
+        resolved_path = path
         if detail_res.status_code == 200:
             subject_data = detail_res.json().get("data", {})
-            subject_id = subject_data.get("subject", {}).get("subjectId")
+            subject_obj = subject_data.get("subject", {})
+            subject_id = subject_obj.get("subjectId")
+            resolved_path = subject_obj.get("detailPath") or path
 
         play_res = session.get(
             f"{H5_API_BASE}/subject/play",
@@ -449,9 +453,10 @@ def get_playback(path: str, season: int = 0, episode: int = 0, _ = Depends(verif
                 "subjectId": subject_id or "",
                 "se": season,
                 "ep": episode,
-                "detailPath": path,
+                "detailPath": resolved_path,
                 "streamSignType": 1,
                 "supportCodecs[h264]": 1,
+                "supportCodecs[hevc]": 1,
             },
             headers=headers,
             timeout=15,

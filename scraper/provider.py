@@ -117,7 +117,14 @@ class MovieBoxProvider:
         self._subjects: dict[str, dict] = {}
         self._lock = threading.Lock()
         self._guest_token_value: str | None = None
-        self.headers = {"Referer": f"{BASE_URL}/", "User-Agent": "Mozilla/5.0", "X-Request-Lang": "en"}
+        self.headers = {
+            "Referer": f"{BASE_URL}/",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "X-Request-Lang": "en",
+            "x-fetc-url": "h5sec\u00a0",
+            "x-fetch-thief": "everyday\u00a0",
+            "X-Client-Info": json.dumps({"timezone": "Africa/Nairobi"}),
+        }
 
     def close(self):
         self.client.close()
@@ -423,7 +430,14 @@ class MovieBoxProvider:
                 self._subjects[path] = raw
 
     def _play_data(self, detail_path: str, subject_id: str, season: int, episode: int) -> dict:
-        params = {"se": season, "ep": episode, "detailPath": detail_path, "streamSignType": 1, "supportCodecs[h264]": 1}
+        params = {
+            "se": season,
+            "ep": episode,
+            "detailPath": detail_path,
+            "streamSignType": 1,
+            "supportCodecs[h264]": 1,
+            "supportCodecs[hevc]": 1,
+        }
         if subject_id:
             params["subjectId"] = subject_id
         return self._data("/subject/play", params=params, referer=f"{BASE_URL}/movies/{detail_path}")
@@ -505,8 +519,21 @@ class MovieBoxProvider:
             season, episode = 0, 0
         if title.kind in ("series", "short_series") and (season < 1 or episode < 1):
             raise ProviderError("Series playback requires season and episode", 422)
-        title_page = f"{BASE_URL}/movies/{detail_path}"
-        data = self._data("/subject/play", params={"subjectId": title.id, "se": season, "ep": episode, "detailPath": detail_path, "streamSignType": 1, "supportCodecs[h264]": 1}, referer=title_page)
+        target_path = title.detail_path or detail_path
+        title_page = f"{BASE_URL}/movies/{target_path}"
+        data = self._data(
+            "/subject/play",
+            params={
+                "subjectId": title.id,
+                "se": season,
+                "ep": episode,
+                "detailPath": target_path,
+                "streamSignType": 1,
+                "supportCodecs[h264]": 1,
+                "supportCodecs[hevc]": 1,
+            },
+            referer=title_page,
+        )
         streams = []
         for value in (data.get("streams") or []) + (data.get("dash") or []) + (data.get("hls") or []):
             url = value.get("url")
