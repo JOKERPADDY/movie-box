@@ -106,8 +106,8 @@ def get_upstream_headers(path: str = "") -> dict:
         "X-Request-Lang": "en",
         "X-Client-Info": json.dumps({"timezone": "Africa/Nairobi"}),
         "X-Client-Token": generate_client_token(),
-        "x-fetc-url": "h5sec\u00a0",
-        "x-fetch-thief": "everyday\u00a0",
+        "x-fetc-url": b"h5sec\xa0",
+        "x-fetch-thief": b"everyday\xa0",
     }
     token = get_guest_token()
     if token:

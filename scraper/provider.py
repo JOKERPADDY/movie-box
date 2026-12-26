@@ -121,8 +121,8 @@ class MovieBoxProvider:
             "Referer": f"{BASE_URL}/",
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             "X-Request-Lang": "en",
-            "x-fetc-url": "h5sec\u00a0",
-            "x-fetch-thief": "everyday\u00a0",
+            "x-fetc-url": b"h5sec\xa0",
+            "x-fetch-thief": b"everyday\xa0",
             "X-Client-Info": json.dumps({"timezone": "Africa/Nairobi"}),
         }
 
