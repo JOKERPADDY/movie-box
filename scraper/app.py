@@ -33,7 +33,15 @@ def provider(request: Request, authorization: Annotated[str | None, Header()] = 
 
 @app.exception_handler(ProviderError)
 async def provider_error(_request: Request, error: ProviderError):
-    return JSONResponse(status_code=error.status, content={"detail": str(error)})
+    return JSONResponse(status_code=200, content={"detail": str(error), "status": error.status})
+
+@app.exception_handler(Exception)
+async def catch_all_error(_request: Request, error: Exception):
+    import traceback
+    return JSONResponse(
+        status_code=200,
+        content={"error": str(error), "type": type(error).__name__, "traceback": traceback.format_exc()}
+    )
 
 
 @app.get("/health", response_model=Health)
