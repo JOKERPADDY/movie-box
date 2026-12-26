@@ -472,19 +472,22 @@ def get_recommendations(path: str, page: int = 1, _ = Depends(verify_token)):
 def get_playback(path: str, season: int = 0, episode: int = 0, _ = Depends(verify_token)):
     try:
         headers = get_upstream_headers(path)
-        detail_res = session.get(
-            f"{H5_API_BASE}/detail",
-            params={"detailPath": path},
-            headers=headers,
-            timeout=15,
-        )
         subject_id = None
         resolved_path = path
-        if detail_res.status_code == 200:
-            subject_data = detail_res.json().get("data", {})
-            subject_obj = subject_data.get("subject", {})
-            subject_id = subject_obj.get("subjectId")
-            resolved_path = subject_obj.get("detailPath") or path
+        try:
+            detail_res = session.get(
+                f"{H5_API_BASE}/detail",
+                params={"detailPath": path},
+                headers=headers,
+                timeout=3,
+            )
+            if detail_res.status_code == 200:
+                subject_data = detail_res.json().get("data", {})
+                subject_obj = subject_data.get("subject", {})
+                subject_id = subject_obj.get("subjectId")
+                resolved_path = subject_obj.get("detailPath") or path
+        except Exception:
+            pass
 
         play_res = session.get(
             f"{H5_API_BASE}/subject/play",
@@ -498,7 +501,7 @@ def get_playback(path: str, season: int = 0, episode: int = 0, _ = Depends(verif
                 "supportCodecs[hevc]": 1,
             },
             headers=headers,
-            timeout=15,
+            timeout=5,
         )
         if play_res.status_code == 200:
             return play_res.json().get("data", {"streams": [], "vip_locked": False, "limited": False})
