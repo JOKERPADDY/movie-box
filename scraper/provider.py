@@ -108,7 +108,7 @@ class MovieBoxProvider:
         proxy = os.getenv("SCRAPER_UPSTREAM_PROXY") or None
         self.client = client or httpx.Client(
             base_url=BASE_URL,
-            timeout=20,
+            timeout=8,
             follow_redirects=True,
             proxy=proxy,
         )
