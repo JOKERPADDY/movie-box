@@ -140,6 +140,10 @@ def root():
 def health():
     return {"status": "ok"}
 
+@app.get("/v1/test-live")
+def test_live():
+    return {"msg": "hello from v1"}
+
 @app.get("/debug-upstream")
 def debug_upstream():
     try:
