@@ -159,6 +159,14 @@ def debug_upstream():
         import traceback
         return {"error": str(e), "traceback": traceback.format_exc()}
 
+@app.get("/debug-path/{anything:path}")
+@app.get("/debug-path")
+def debug_path(request: Request):
+    return {
+        "scope_path": request.scope.get("path"),
+        "raw_url": str(request.url),
+    }
+
 @app.get("/v1/home")
 def get_home(_ = Depends(verify_token)):
     try:
