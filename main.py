@@ -19,20 +19,13 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 @app.middleware("http")
-async def catch_exceptions_middleware(request: Request, call_next):
+async def strip_vercel_prefix_middleware(request: Request, call_next):
     raw_path = request.scope.get("path", "")
     if raw_path.startswith("/api/index"):
         request.scope["path"] = raw_path[10:] or "/"
     elif raw_path.startswith("/api") and not raw_path.startswith("/api/v1"):
         request.scope["path"] = raw_path[4:] or "/"
-    try:
-        return await call_next(request)
-    except Exception as exc:
-        import traceback
-        return JSONResponse(
-            status_code=200,
-            content={"error": str(exc), "type": type(exc).__name__, "traceback": traceback.format_exc()}
-        )
+    return await call_next(request)
 
 app.add_middleware(
     CORSMiddleware,
@@ -139,37 +132,6 @@ def root():
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
-@app.get("/v1/test-live")
-def test_live():
-    return {"msg": "hello from v1"}
-
-@app.get("/debug-upstream")
-def debug_upstream():
-    try:
-        headers = get_upstream_headers()
-        res = session.get(
-            f"{H5_API_BASE}/subject/trending",
-            params={"page": 1, "perPage": 1, "host": "themoviebox.xyz"},
-            headers=headers,
-            timeout=10,
-        )
-        return {
-            "status": res.status_code,
-            "headers": dict(res.headers),
-            "body": res.text[:500]
-        }
-    except Exception as e:
-        import traceback
-        return {"error": str(e), "traceback": traceback.format_exc()}
-
-@app.get("/debug-path/{anything:path}")
-@app.get("/debug-path")
-def debug_path(request: Request):
-    return {
-        "scope_path": request.scope.get("path"),
-        "raw_url": str(request.url),
-    }
 
 @app.get("/v1/home")
 def get_home(_ = Depends(verify_token)):
