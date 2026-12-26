@@ -14,7 +14,7 @@ app = FastAPI(title="Nexastream / MovieBox Backend", version="1.0.0")
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
-        status_code=500,
+        status_code=200,
         content={"error": str(exc), "type": type(exc).__name__, "traceback": traceback.format_exc()}
     )
 
@@ -495,7 +495,7 @@ def get_playback(path: str, season: int = 0, episode: int = 0, _ = Depends(verif
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return {"error": str(e), "type": type(e).__name__, "traceback": traceback.format_exc()}
 
 @app.get("/v1/titles/{path:path}/captions")
 def get_captions(path: str, stream_id: str = "", season: int = 0, episode: int = 0, _ = Depends(verify_token)):
